@@ -1,11 +1,8 @@
-import {defaults, clean, renderFields, renderResult} from './core.js';
+import {defaults, clean, renderFields, renderResult, pngDpi, forLink, fromLink} from './core.js';
 export function mount(tool) {
   const form = document.getElementById('form'), out = document.getElementById('out'), F = tool.fields;
-  let v = defaults(F), last = null, timer;
-  try { // Shared links keep their numbers after the #, which browsers never send to a server.
-    if (location.hash.length > 1) Object.entries(JSON.parse(decodeURIComponent(location.hash.slice(1)))).forEach(([k, x]) => {
-      const f = F.find(f => f.id === k); if (f && (f.type === 'rows' ? Array.isArray(x) && x.every(r => r && typeof r === 'object') : typeof x !== 'object')) v[k] = x; });
-  } catch { /* A damaged link falls back to the example. */ }
+  // Shared links keep their numbers after the #, which browsers never send to a server. Checked before anything is drawn.
+  let {values: v, note} = fromLink(F, location.hash.slice(1)), last = null, timer;
   const draw = () => { form.querySelector('#fields').innerHTML = renderFields(F, v); };
   const run = () => {
     const {values, errors} = clean(F, v);
@@ -43,18 +40,19 @@ export function mount(tool) {
     if (a === 'print') return print();
     if (a === 'reset') { v = defaults(F); history.replaceState(null, '', location.pathname); draw(); run(); return say('Back to the example.'); }
     if (a === 'link') {
-      history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(v)));
-      try { await navigator.clipboard.writeText(location.href); say('Link copied. It contains your numbers.'); } catch { say('Copy the link from the address bar. It contains your numbers.'); }
+      const all = document.getElementById('priv')?.checked, what = !tool.private ? 'It contains your numbers.' : all ? `It contains ${tool.private} and your other numbers.` : `It leaves out ${tool.private}, but contains your other numbers.`;
+      history.replaceState(null, '', '#' + encodeURIComponent(JSON.stringify(forLink(F, v, all))));
+      try { await navigator.clipboard.writeText(location.href); say('Link copied. ' + what); } catch { say('Copy the link from the address bar. ' + what); }
       return;
     }
     const file = tool.files[a].make(clean(F, v).values);
     if (file.png) {
       const img = new Image(), url = URL.createObjectURL(new Blob([file.svg], {type: 'image/svg+xml'}));
       img.onload = () => { const c = document.createElement('canvas'); c.width = file.png[0]; c.height = file.png[1]; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-        c.toBlob(b => { URL.revokeObjectURL(url); if (b) { save(file.name, b); say(`Saved ${file.name}.`); } else say('This browser could not make an image that large. Use the SVG instead.'); }); };
+        c.toBlob(async b => { URL.revokeObjectURL(url); if (b) { save(file.name, new Blob([pngDpi(new Uint8Array(await b.arrayBuffer()), 300)], {type: 'image/png'})); say(`Saved ${file.name}.`); } else say('This browser could not make an image that large. Use the SVG instead.'); }); };
       img.onerror = () => say('The image could not be made. Use the SVG instead.');
       img.src = url;
     } else { save(file.name, new Blob([file.text], {type: file.type})); say(`Saved ${file.name}.`); }
   });
-  draw(); run();
+  draw(); run(); if (note) say(note);
 }

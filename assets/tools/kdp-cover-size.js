@@ -3,6 +3,11 @@ const TRIMS = [['8.5x11','8.5 × 11 in'],['8.5x8.5','8.5 × 8.5 in'],['8x10','8 
 // Inches per page, from KDP's paperback cover page, read 31 December 2026.
 export const PAPER = {white:.002252, cream:.0025, premium:.002347, standard:.002252};
 const B = .125;
+/** Page limits read on KDP's page. null means the limit for that size was not read, so the user is told to check. */
+export function pageLimit(v) {
+  if (v.paper === 'standard') return [72, 600];
+  return v.trim === '8.5x11' || v.trim === '8.5x8.5' ? [24, v.paper === 'cream' ? 550 : 590] : null;
+}
 export function size(v) {
   const [w, h] = v.trim === 'custom' ? [v.w, v.h] : v.trim.split('x').map(Number);
   const spine = v.pages * PAPER[v.paper];
@@ -33,9 +38,9 @@ export default {
   compute(v0) {
     const v = {...v0, pages: v0.pages + v0.pages % 2}, s = size(v), warn = [];
     if (v.pages !== v0.pages) warn.push(`${v0.pages} is odd, so this uses ${v.pages} pages.`);
-    if (v.paper === 'standard' && (v.pages < 72 || v.pages > 600)) warn.push('KDP lists 72 to 600 pages for standard colour at large trim sizes. Check that your book qualifies.');
-    if ((v.trim === '8.5x11' || v.trim === '8.5x8.5') && ['white','premium'].includes(v.paper) && v.pages > 590) warn.push('KDP lists a maximum of 590 pages for this trim and paper.');
-    if ((v.trim === '8.5x11' || v.trim === '8.5x8.5') && v.paper === 'cream' && v.pages > 550) warn.push('KDP lists a maximum of 550 pages for this trim on cream paper.');
+    const lim = pageLimit(v);
+    if (lim && (v.pages < lim[0] || v.pages > lim[1])) return {error: `KDP lists ${lim[0]} to ${lim[1]} pages for this trim, ink and paper, and this book has ${v.pages}. Change one of them to get a template.`};
+    if (!lim && v.pages > 550) warn.push('KDP’s page limit depends on trim and paper, and we haven’t confirmed it for this size. Check that KDP accepts your page count before using this template.');
     if (!s.spineText) warn.push('Leave the spine blank. KDP rejects spine text on books under 79 pages.');
     const p = s.H * .09, f = s.H / 26;
     return {big:`${fixed(s.W, 3)} × ${fixed(s.H, 3)} in`, say:`full cover, including bleed. The spine is ${fixed(s.spine, 3)} in wide.`, warn,

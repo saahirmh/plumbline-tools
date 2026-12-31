@@ -43,6 +43,52 @@ export function csvCell(x) {
   return '"' + (/^[\s\u00ad\u200b-\u200f\u2060-\u2064]*[=+\-@|%\uff1d\uff0b\uff0d\uff20]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"';
 }
 
+/** True only for a date that exists. Date.parse alone turns 30 February into 2 March. */
+export function realDate(x) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
+  const d = new Date(x + 'T00:00:00Z');
+  return !isNaN(d) && d.toISOString().slice(0, 10) === x;
+}
+
+const CRC = Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+export const crc32 = b => { let c = 0xffffffff; for (const x of b) c = CRC[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+/** Returns the PNG with its print resolution recorded, replacing any resolution already there. */
+export function pngDpi(png, dpi) {
+  const view = new DataView(png.buffer, png.byteOffset, png.byteLength), chunk = new Uint8Array(21), w = new DataView(chunk.buffer), parts = [png.subarray(0, 33)];
+  if (png.length < 45 || view.getUint32(0) !== 0x89504e47 || view.getUint32(12) !== 0x49484452) throw new Error('Not a PNG');
+  w.setUint32(0, 9); w.setUint32(4, 0x70485973); w.setUint32(8, Math.round(dpi / .0254)); w.setUint32(12, Math.round(dpi / .0254)); chunk[16] = 1; w.setUint32(17, crc32(chunk.subarray(4, 17)));
+  parts.push(chunk);
+  for (let at = 33; at + 12 <= png.length;) { const end = at + 12 + view.getUint32(at); if (view.getUint32(at + 4) !== 0x70485973) parts.push(png.subarray(at, end)); at = end; }
+  const out = new Uint8Array(parts.reduce((a, p) => a + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+/** The values to put in a copied link. Columns marked private are blanked unless the user ticks the box. */
+export function forLink(fields, v, withPrivate) {
+  const o = {...v};
+  if (!withPrivate) for (const f of fields) if (f.type === 'rows') o[f.id] = v[f.id].map(r => { const q = {...r}; for (const c of f.columns) if (c.private) q[c.id] = c.type === 'number' ? 0 : ''; return q; });
+  return o;
+}
+
+/** Reads a copied link. Returns {values, note}. Too many rows or a damaged link gives the example and says so. */
+export function fromLink(fields, text) {
+  const example = note => ({values: defaults(fields), note});
+  if (!text) return example('');
+  if (text.length > 60000) return example('That link holds too much, so this is the example.');
+  let raw; try { raw = JSON.parse(decodeURIComponent(text)); } catch { return example('That link is damaged, so this is the example.'); }
+  if (!raw || typeof raw !== 'object') return example('That link is damaged, so this is the example.');
+  const {values} = example('');
+  for (const f of fields) {
+    if (!Object.hasOwn(raw, f.id)) continue;
+    const x = raw[f.id];
+    if (f.type !== 'rows') { if (typeof x !== 'object') values[f.id] = x; continue; }
+    if (!Array.isArray(x) || !x.every(r => r && typeof r === 'object')) continue;
+    if (x.length > MAX_ROWS) return example(`That link has more than ${MAX_ROWS} rows, so this is the example.`);
+    values[f.id] = x;
+  }
+  return {values, note: ''};
+}
+
 /** Coerce and validate. Returns {values, errors:{id:msg}}. */
 export function clean(fields, raw) {
   const values = {}, errors = {};
@@ -58,7 +104,7 @@ export function clean(fields, raw) {
       return [n];
     }
     if (f.type === 'select') return f.options.some(o => o[0] === String(x)) ? [String(x)] : [f.value];
-    if (f.type === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) ? [x] : [x, `${where}${f.label}: enter a date.`];
+    if (f.type === 'date') return realDate(x) ? [x] : [x, `${where}${f.label}: enter a real date, such as 2027-01-31.`];
     return [String(x ?? '').slice(0, f.max || 60)];
   };
   for (const f of fields) {

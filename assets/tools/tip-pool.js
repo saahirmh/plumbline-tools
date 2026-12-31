@@ -1,13 +1,13 @@
 import {splitExact, fixed, num, csvCell} from '../shared/core.js';
 export default {
-  slug:'tip-pool', wide:true, accent:'#7a5200', dark:'#e8bd62', tint:'#f8efdc',
+  slug:'tip-pool', private:'names', wide:true, accent:'#7a5200', dark:'#e8bd62', tint:'#f8efdc',
   title:'Tip pool calculator: split tips by hours and points, to the cent', h1:'Split a tip pool to the exact cent',
   short:'Divide tips by hours, points or both, with shares that add up exactly and a sheet to sign.',
   lede:'Add who worked and for how long. Shares always add up to the full pool, and the printed sheet has room for everyone to sign.',
   fields:[
     {id:'pool',label:'Tips to share',type:'number',money:true,min:.01,max:1000000,value:486.5},
     {id:'by',label:'Split by',type:'select',options:[['hp','Hours × points'],['h','Hours only'],['p','Points only'],['e','Equal shares']],value:'hp'},
-    {id:'staff',label:'Team',type:'rows',add:'Add person',blank:{name:''},columns:[{id:'name',label:'Name',type:'text'},{id:'hours',label:'Hours',type:'number',min:0,max:400},{id:'points',label:'Points',type:'number',min:0,max:1000}],
+    {id:'staff',label:'Team',type:'rows',add:'Add person',blank:{name:''},columns:[{id:'name',label:'Name',type:'text',private:true},{id:'hours',label:'Hours',type:'number',min:0,max:400},{id:'points',label:'Points',type:'number',min:0,max:1000}],
       value:[{name:'Asha',hours:8,points:10},{name:'Ben',hours:6.5,points:10},{name:'Chloe',hours:8,points:5},{name:'Dev',hours:4,points:7}]}],
   compute(v) {
     const s = v.staff, w = s.map(r => ({hp:r.hours * r.points, h:r.hours, p:r.points, e:1})[v.by]), W = w.reduce((a, b) => a + b, 0), cents = Math.round(v.pool * 100);
@@ -24,6 +24,6 @@ export default {
 <p>In the example, Asha’s weight is 8 × 10 = 80 out of a total of 213, so she gets 80 ÷ 213 of 486.50, which is 182.72.</p>
 <h3>What happens to the odd cents</h3><p>Exact shares rarely land on whole cents. Everyone is rounded down first, then the leftover cents go one at a time to whoever lost the largest fraction. The total always matches the pool.</p>
 <h2>Agree these before the shift</h2><ul><li><strong>Who’s in the pool.</strong> Many places have rules about managers, owners and kitchen staff sharing tips. Check the law where you work.</li><li><strong>What points mean.</strong> A common approach gives servers 10 and support roles fewer. Write it down so it doesn’t change from night to night.</li><li><strong>Card tips.</strong> Decide whether processing fees come out first, and whether that’s allowed locally.</li></ul>
-<p>Names and amounts stay in your browser. Nothing is sent anywhere.</p>`,
+<p>Names and amounts stay in your browser. A copied link holds the pool, hours and points, and leaves names out unless you tick the box.</p>`,
   related:['shift-calendar','rent-split']
 };
