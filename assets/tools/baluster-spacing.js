@@ -1,14 +1,15 @@
 import {fraction, fixed, num, dim} from '../shared/core.js';
 /** Fewest balusters that keep every gap at or under max. */
 export function layout(L, w, max) { const n = Math.max(0, Math.ceil((L - max) / (w + max) - 1e-9)), gap = (L - n * w) / (n + 1); return {n, gap, left: Array.from({length: n}, (_, i) => gap + i * (gap + w))}; }
-/** Adds balusters until every gap measured from the rounded marks, by left edge or by centre, is within max. */
+/** Adds balusters until every gap measured from the rounded marks, by left edge or by centre, is within max. Returns null if balusters would touch or overlap a neighbour or post. */
 export function marked(L, w, max, edge, mid) {
   const to = (x, s) => Math.round(x / s) * s, base = layout(L, w, max).n;
   for (let n = base; n <= 200; n++) {
     const gap = (L - n * w) / (n + 1); if (gap < 0) break;
     const left = Array.from({length: n}, (_, i) => gap + i * (gap + w)), edges = left.map(x => to(x, edge)), centres = left.map(x => to(x + w / 2, mid));
     const gaps = p => [...p, L].map((x, i) => x - (i ? p[i - 1] + w : 0)), all = [...gaps(edges), ...gaps(centres.map(x => x - w / 2))], worst = Math.max(...all);
-    if (worst <= max + 1e-9) return {n, gap, left, edges, centres, worst, least: Math.min(...all), added: n - base};
+    const least = Math.min(...all); if (least < -1e-9) break; // More balusters only make this tighter.
+    if (worst <= max + 1e-9) return {n, gap, left, edges, centres, worst, least, added: n - base};
   }
   return null;
 }
@@ -26,7 +27,7 @@ export default {
     if (v.L <= v.max) return {error:'The opening is already smaller than your largest gap, so no balusters are needed.'};
     if (layout(v.L, v.w, v.max).n > 200) return {error:'This needs more than 200 balusters. Split the run into shorter sections and work out each one.'};
     const inch = v.u === 'in', r = marked(v.L, v.w, v.max, inch ? 1 / 16 : 1, inch ? 1 / 32 : .5), f = x => inch ? fraction(x, 32) + ' in' : num(x, 1) + ' mm';
-    if (!r) return {error:'These sizes don’t work together. Check the opening, baluster width and gap.'};
+    if (!r) return {error:'No layout works with these sizes: once the marks are rounded to your tape, balusters would overlap or a gap would pass your limit. Check the opening, baluster width and gap.'};
     const H = v.L * .3, p = v.L * .06, fs = v.L / 34, warn = [];
     if (v.u === 'mm' && v.L < 300) warn.push('That’s a very short opening in millimetres. Check the units.');
     if (v.u === 'in' && v.max >= 4) warn.push('A gap of exactly 4 in may let a 4 in ball through. Many builders aim for 3¾ to 3⅞ in.');
