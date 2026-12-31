@@ -31,12 +31,17 @@ export function strands(P, angle, split = 0) {
     const p = P[i], q = P[(i + 1) % n], m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], L = Math.hypot(q[0] - p[0], q[1] - p[1]), e = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
     let nx = [-e[1], e[0]]; if ((c[0] - m[0]) * nx[0] + (c[1] - m[1]) * nx[1] < 0) nx = [e[1], -e[0]];
     const C = Math.cos(angle * D), S = Math.sin(angle * D), o = split / 2 * L;
-    rays.push({o:[m[0] + e[0] * o, m[1] + e[1] * o], d:[e[0] * C + nx[0] * S, e[1] * C + nx[1] * S]}, {o:[m[0] - e[0] * o, m[1] - e[1] * o], d:[-e[0] * C + nx[0] * S, -e[1] * C + nx[1] * S]});
+    // With a split, each ray starts on the far side of the midpoint, so the pair crosses and closes a small diamond on the edge.
+    rays.push({o:[m[0] - e[0] * o, m[1] - e[1] * o], d:[e[0] * C + nx[0] * S, e[1] * C + nx[1] * S]}, {o:[m[0] + e[0] * o, m[1] + e[1] * o], d:[-e[0] * C + nx[0] * S, -e[1] * C + nx[1] * S]});
   }
   // Ray heading toward corner i+1 from edge i meets the ray heading back from edge i+1.
   for (let i = 0; i < n; i++) {
-    const r = rays[2 * i], s = rays[(2 * i + 3) % (2 * n)], det = r.d[0] * -s.d[1] + s.d[0] * r.d[1]; if (Math.abs(det) < 1e-9) continue;
-    const dx = s.o[0] - r.o[0], dy = s.o[1] - r.o[1], t = (dx * -s.d[1] + s.d[0] * dy) / det; if (t < 0) continue;
+    const r = rays[2 * i], s = rays[(2 * i + 3) % (2 * n)], det = r.d[0] * -s.d[1] + s.d[0] * r.d[1]; const dx = s.o[0] - r.o[0], dy = s.o[1] - r.o[1];
+    if (Math.abs(det) < 1e-9) { // The two rays point straight at each other, so they form one line. With a split they run side by side and never meet.
+      if (Math.abs(dx * r.d[1] - dy * r.d[0]) < 1e-9) out.push([r.o, [r.o[0] + dx / 2, r.o[1] + dy / 2], s.o]);
+      continue;
+    }
+    const t = (dx * -s.d[1] + s.d[0] * dy) / det; if (t < 0) continue;
     out.push([r.o, [r.o[0] + r.d[0] * t, r.o[1] + r.d[1] * t], s.o]);
   }
   return out;
