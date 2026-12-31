@@ -24,6 +24,7 @@ export default {
     {id:'max',label:'Largest gap allowed',unit:v=>v.u,type:'number',min:.5,max:400,value:3.875,hint:'US codes commonly require that a 4 in ball can’t pass through. Aim a little under. Check your local rule.'}],
   compute(v) {
     if (v.L <= v.max) return {error:'The opening is already smaller than your largest gap, so no balusters are needed.'};
+    if (layout(v.L, v.w, v.max).n > 200) return {error:'This needs more than 200 balusters. Split the run into shorter sections and work out each one.'};
     const inch = v.u === 'in', r = marked(v.L, v.w, v.max, inch ? 1 / 16 : 1, inch ? 1 / 32 : .5), f = x => inch ? fraction(x, 32) + ' in' : num(x, 1) + ' mm';
     if (!r) return {error:'These sizes don’t work together. Check the opening, baluster width and gap.'};
     const H = v.L * .3, p = v.L * .06, fs = v.L / 34, warn = [];

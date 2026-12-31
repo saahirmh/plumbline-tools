@@ -6,7 +6,8 @@ const B = .125;
 /** Page limits read on KDP's page. null means the limit for that size was not read, so the user is told to check. */
 export function pageLimit(v) {
   if (v.paper === 'standard') return [72, 600];
-  return v.trim === '8.5x11' || v.trim === '8.5x8.5' ? [24, v.paper === 'cream' ? 550 : 590] : null;
+  const {w, h} = size(v);
+  return w === 8.5 && (h === 11 || h === 8.5) ? [24, v.paper === 'cream' ? 550 : 590] : null;
 }
 export function size(v) {
   const [w, h] = v.trim === 'custom' ? [v.w, v.h] : v.trim.split('x').map(Number);

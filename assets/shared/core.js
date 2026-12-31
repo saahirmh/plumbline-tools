@@ -40,7 +40,7 @@ export function number(x) {
 /** One quoted CSV cell. Control characters go, and anything a spreadsheet could run as a formula is marked as text. */
 export function csvCell(x) {
   const s = String(x ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ');
-  return '"' + (/^[\s\u00ad\u200b-\u200f\u2060-\u2064]*[=+\-@|%\uff1d\uff0b\uff0d\uff20]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"';
+  return '"' + (/^[\s\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2069]*[=+\-@|%\uff1d\uff0b\uff0d\uff20]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"';
 }
 
 /** True only for a date that exists. Date.parse alone turns 30 February into 2 March. */
@@ -84,7 +84,7 @@ export function fromLink(fields, text) {
     if (f.type !== 'rows') { if (typeof x !== 'object') values[f.id] = x; continue; }
     if (!Array.isArray(x) || !x.every(r => r && typeof r === 'object')) continue;
     if (x.length > MAX_ROWS) return example(`That link has more than ${MAX_ROWS} rows, so this is the example.`);
-    values[f.id] = x;
+    values[f.id] = x.map(r => Object.fromEntries(f.columns.map(c => [c.id, ['string', 'number'].includes(typeof r[c.id]) ? r[c.id] : ''])));
   }
   return {values, note: ''};
 }

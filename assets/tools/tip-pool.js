@@ -19,7 +19,7 @@ export default {
       tables:[{title:'Payout sheet',head:['Name','Hours','Points','Share','Amount','Signed'],rows:[...s.map((r, i) => [nm(r, i), num(r.hours), num(r.points), fixed(w[i] / W * 100, 1) + '%', fixed(c[i] / 100), '____________']),['Total', num(hrs), '', '100%', fixed(cents / 100), '']]}],
       facts: hrs ? [['Average per hour worked', fixed(v.pool / hrs)]] : []};
   },
-  files:{csv:{label:'Save CSV',make:v=>{const w=v.staff.map(r=>({hp:r.hours*r.points,h:r.hours,p:r.points,e:1})[v.by]),c=splitExact(Math.round(v.pool*100),w);return{name:'tip-pool.csv',type:'text/csv',text:'Name,Hours,Points,Amount\r\n'+v.staff.map((r,i)=>[csvCell(r.name),r.hours,r.points,(c[i]/100).toFixed(2)].join(',')).join('\r\n')+'\r\n'};}}},
+  files:{csv:{label:'Save CSV',make:v=>{const w=v.staff.map(r=>({hp:r.hours*r.points,h:r.hours,p:r.points,e:1})[v.by]),c=splitExact(Math.round(v.pool*100),w);return{name:'tip-pool.csv',type:'text/csv',text:'Name,Hours,Points,Amount\r\n'+v.staff.map((r,i)=>[csvCell(r.name.trim()||`Person ${i+1}`),r.hours,r.points,(c[i]/100).toFixed(2)].join(',')).join('\r\n')+'\r\n'};}}},
   prose:`<h2>How the split works</h2><p>Each person’s weight is their hours, their points, or hours multiplied by points. Their share is their weight divided by everyone’s weights.</p>
 <p>In the example, Asha’s weight is 8 × 10 = 80 out of a total of 213, so she gets 80 ÷ 213 of 486.50, which is 182.72.</p>
 <h3>What happens to the odd cents</h3><p>Exact shares rarely land on whole cents. Everyone is rounded down first, then the leftover cents go one at a time to whoever lost the largest fraction. The total always matches the pool.</p>
