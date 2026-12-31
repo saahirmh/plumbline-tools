@@ -10,7 +10,7 @@ export default {
   short:'Balance room size against income with one number, and see how each choice changes what people pay.',
   lede:'Most calculators make you choose between room size and income. This one lets your household settle anywhere between, and shows both ends side by side.',
   fields:[
-    {id:'rent',label:'Monthly rent',type:'number',min:1,max:10000000,value:2400},
+    {id:'rent',label:'Monthly rent',type:'number',money:true,min:1,max:10000000,value:2400},
     {id:'rooms',label:'Housemates',type:'rows',add:'Add housemate',blank:{name:''},columns:[{id:'name',label:'Name',type:'text'},{id:'area',label:'Room area',type:'number',min:0,max:10000},{id:'income',label:'Monthly income',type:'number',min:0,max:10000000}],
       value:[{name:'Maya',area:180,income:3200},{name:'Jon',area:140,income:4500},{name:'Lee',area:110,income:2600}]},
     {id:'common',label:'Rent for shared space',unit:'%, split equally',type:'number',min:0,max:100,value:40,hint:'Kitchen, living room and bathroom. Use 0 to split only by bedroom.'},

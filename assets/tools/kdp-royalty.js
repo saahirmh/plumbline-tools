@@ -23,7 +23,7 @@ export default {
   lede:'See what one sale pays after printing, what changes at the 60% price threshold, and the most you can spend on ads before a sale costs you money.',
   fields:[
     {id:'m',label:'Marketplace',type:'select',options:Object.entries(M).map(([k,x])=>[k,x.n]),value:'US'},
-    {id:'price',label:'List price',unit:v=>`${M[v.m]?.c||'$'}, before sales tax or VAT`,type:'number',min:.5,max:350,value:9.99},
+    {id:'price',label:'List price',unit:v=>`${M[v.m]?.c||'$'}, before sales tax or VAT`,type:'number',money:true,min:.5,max:350,value:9.99},
     {id:'pages',label:'Page count',type:'number',min:24,max:828,whole:true,value:84},
     {id:'ink',label:'Interior',type:'select',options:[['black','Black ink'],['standard','Standard colour'],['premium','Premium colour']],value:'black'},
     {id:'large',label:'Trim size',type:'select',options:[['1','Large: over 6.12 in wide or 9 in tall'],['0','Regular: 6 × 9 in and smaller']],value:'1'},

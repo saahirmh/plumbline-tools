@@ -37,6 +37,12 @@ export function number(x) {
   return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN;
 }
 
+/** One quoted CSV cell. Control characters go, and anything a spreadsheet could run as a formula is marked as text. */
+export function csvCell(x) {
+  const s = String(x ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ');
+  return '"' + (/^[\s\u00ad\u200b-\u200f\u2060-\u2064]*[=+\-@|%\uff1d\uff0b\uff0d\uff20]/.test(s) ? "'" : '') + s.replace(/"/g, '""') + '"';
+}
+
 /** Coerce and validate. Returns {values, errors:{id:msg}}. */
 export function clean(fields, raw) {
   const values = {}, errors = {};
@@ -48,6 +54,7 @@ export function clean(fields, raw) {
       if (f.min !== undefined && n < f.min) return [n, `${label}: must be at least ${f.min}.`];
       if (f.max !== undefined && n > f.max) return [n, `${label}: must be ${f.max} or less.`];
       if (f.whole && !Number.isInteger(n)) return [n, `${label}: enter a whole number.`];
+      if (f.money && Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) return [n, `${label}: use whole cents, with no more than two decimal places.`];
       return [n];
     }
     if (f.type === 'select') return f.options.some(o => o[0] === String(x)) ? [String(x)] : [f.value];

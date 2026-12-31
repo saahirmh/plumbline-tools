@@ -38,7 +38,8 @@ export function mount(tool) {
   const save = (name, blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
   const say = t => { document.getElementById('said').textContent = t; };
   document.getElementById('acts').addEventListener('click', async e => {
-    const a = e.target.closest('[data-act]')?.dataset.act; if (!a || (last.error && a !== 'reset')) return;
+    const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
+    clearTimeout(timer); if (a !== 'reset') { run(); if (last.error) return say('Nothing was saved. Fix the problem shown above first.'); } // Never act on the result from before the last keystroke.
     if (a === 'print') return print();
     if (a === 'reset') { v = defaults(F); history.replaceState(null, '', location.pathname); draw(); run(); return say('Back to the example.'); }
     if (a === 'link') {
