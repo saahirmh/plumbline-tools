@@ -4,7 +4,7 @@ export function mount(tool) {
   let v = defaults(F), last = null, timer;
   try { // Shared links keep their numbers after the #, which browsers never send to a server.
     if (location.hash.length > 1) Object.entries(JSON.parse(decodeURIComponent(location.hash.slice(1)))).forEach(([k, x]) => {
-      const f = F.find(f => f.id === k); if (f && (f.type === 'rows') === Array.isArray(x)) v[k] = x; });
+      const f = F.find(f => f.id === k); if (f && (f.type === 'rows' ? Array.isArray(x) && x.every(r => r && typeof r === 'object') : typeof x !== 'object')) v[k] = x; });
   } catch { /* A damaged link falls back to the example. */ }
   const draw = () => { form.querySelector('#fields').innerHTML = renderFields(F, v); };
   const run = () => {

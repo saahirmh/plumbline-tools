@@ -25,14 +25,26 @@ export function defaults(fields) {
   const v = {}; for (const f of fields) v[f.id] = f.type === 'rows' ? f.value.map(r => ({...r})) : f.value; return v;
 }
 
+export const MAX_ROWS = 40;
+/** Reads what people type: 2400, 2,400.50, 12,5, 3/4, 3 7/8. Anything else is NaN, never a partial guess. */
+export function number(x) {
+  if (typeof x === 'number') return x;
+  let s = String(x ?? '').trim().replace(/^\u2212/, '-');
+  const f = s.match(/^(-?)(?:(\d+)[ -]+)?(\d+)\/(\d+)$/);
+  if (f) return +f[4] ? (f[1] ? -1 : 1) * (+(f[2] || 0) + f[3] / f[4]) : NaN;
+  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, '');
+  else if (/^-?\d*,\d+$/.test(s)) s = s.replace(',', '.');
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN;
+}
+
 /** Coerce and validate. Returns {values, errors:{id:msg}}. */
 export function clean(fields, raw) {
   const values = {}, errors = {};
   const one = (f, x, where) => {
     if (f.type === 'number') {
-      const n = typeof x === 'number' ? x : parseFloat(String(x).replace(',', '.'));
+      const n = number(x);
       const label = where + f.label;
-      if (!Number.isFinite(n)) return [NaN, `${label}: enter a number.`];
+      if (!Number.isFinite(n)) return [NaN, `${label}: enter a number, such as 12.5 or 3 7/8.`];
       if (f.min !== undefined && n < f.min) return [n, `${label}: must be at least ${f.min}.`];
       if (f.max !== undefined && n > f.max) return [n, `${label}: must be ${f.max} or less.`];
       if (f.whole && !Number.isInteger(n)) return [n, `${label}: enter a whole number.`];
@@ -40,14 +52,15 @@ export function clean(fields, raw) {
     }
     if (f.type === 'select') return f.options.some(o => o[0] === String(x)) ? [String(x)] : [f.value];
     if (f.type === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(x) && !isNaN(Date.parse(x)) ? [x] : [x, `${where}${f.label}: enter a date.`];
-    return [String(x ?? '').slice(0, 60)];
+    return [String(x ?? '').slice(0, f.max || 60)];
   };
   for (const f of fields) {
     if (f.when && !f.when(values)) { values[f.id] = raw[f.id] ?? f.value; continue; }
     if (f.type === 'rows') {
-      values[f.id] = (raw[f.id] || []).slice(0, 40).map((r, i) => {
+      values[f.id] = (raw[f.id] || []).slice(0, MAX_ROWS).map((r, i) => {
         const o = {}; for (const c of f.columns) { const [v, e] = one(c, r[c.id], `Row ${i + 1}, `); o[c.id] = v; if (e && !errors[f.id]) errors[f.id] = e; } return o;
       });
+      if ((raw[f.id] || []).length > MAX_ROWS) errors[f.id] = `${f.label}: use ${MAX_ROWS} rows or fewer.`;
       if (!values[f.id].length) errors[f.id] = `${f.label}: add at least one row.`;
     } else { const [v, e] = one(f, raw[f.id], ''); values[f.id] = v; if (e) errors[f.id] = e; }
   }
@@ -58,7 +71,7 @@ const input = (f, v, id, extra = '') => {
   const a = `id="${id}" data-f="${f.id}" ${extra}`;
   if (f.type === 'select') return `<select ${a}>${f.options.map(([k, t]) => `<option value="${esc(k)}"${String(v) === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   if (f.type === 'number') return `<input ${a} type="text" inputmode="decimal" autocomplete="off" value="${esc(v)}">`;
-  return `<input ${a} type="${f.type === 'date' ? 'date' : 'text'}" autocomplete="off" maxlength="60" value="${esc(v)}">`;
+  return `<input ${a} type="${f.type === 'date' ? 'date' : 'text'}" autocomplete="off" maxlength="${f.max || 60}" value="${esc(v)}">`;
 };
 
 export function renderFields(fields, v) {
@@ -67,7 +80,7 @@ export function renderFields(fields, v) {
     if (f.type === 'rows') return `<fieldset class="rows" data-rows="${f.id}"><legend>${esc(f.label)}</legend>
 <table><thead><tr>${f.columns.map(c => `<th scope="col">${esc(c.label)}</th>`).join('')}<th><span class="sr">Remove</span></th></tr></thead><tbody>
 ${v[f.id].map((r, i) => `<tr data-row="${i}">${f.columns.map(c => `<td>${input(c, r[c.id], `${f.id}-${i}-${c.id}`, `aria-label="${esc(c.label)}, row ${i + 1}"`)}</td>`).join('')}<td><button type="button" class="x" data-del="${i}" aria-label="Remove row ${i + 1}">×</button></td></tr>`).join('\n')}
-</tbody></table><button type="button" class="ghost" data-add="${f.id}">${esc(f.add || 'Add row')}</button></fieldset>`;
+</tbody></table><button type="button" class="ghost" data-add="${f.id}"${v[f.id].length >= MAX_ROWS ? ' disabled' : ''}>${esc(f.add || 'Add row')}</button></fieldset>`;
     return `<div class="field"${hide} data-wrap="${f.id}"><label for="f-${f.id}">${esc(f.label)}${f.unit ? ` <span class="unit">${esc(typeof f.unit === 'function' ? f.unit(v) : f.unit)}</span>` : ''}</label>${input(f, v[f.id], 'f-' + f.id, f.hint ? `aria-describedby="h-${f.id}"` : '')}${f.hint ? `<p class="hint" id="h-${f.id}">${esc(f.hint)}</p>` : ''}</div>`;
   }).join('\n');
 }

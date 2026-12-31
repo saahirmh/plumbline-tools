@@ -17,13 +17,14 @@ export default {
   fields:[
     {id:'w',label:'Quilt width',unit:'in',type:'number',min:6,max:140,value:60},
     {id:'l',label:'Quilt length',unit:'in',type:'number',min:6,max:140,value:72},
-    {id:'wof',label:'Usable fabric width',unit:'in',type:'number',min:18,max:120,value:42,hint:'Quilting cotton is usually 42 in after you trim the selvages. Wide backing is often 108 in.'},
+    {id:'wof',label:'Binding and triangle fabric width',unit:'in',type:'number',min:18,max:120,value:42,hint:'Quilting cotton is usually 42 in after you trim the selvages.'},
+    {id:'bwof',label:'Backing fabric width',unit:'in',type:'number',min:18,max:120,value:42,hint:'Wide backing is often 108 in.'},
     {id:'strip',label:'Binding strip width',unit:'in',type:'number',min:1,max:6,value:2.5},
     {id:'over',label:'Extra backing on each side',unit:'in',type:'number',min:0,max:12,value:4},
     {id:'hs',label:'Finished triangle square',unit:'in',type:'number',min:.5,max:20,value:4},
     {id:'hn',label:'How many triangle squares',type:'number',min:0,max:2000,whole:true,value:48}],
   compute(v) {
-    const b = binding(v.w, v.l, v.strip, v.wof), k = backing(v.w, v.l, v.over, v.wof), h = hst(v.hs, v.hn, v.wof), p = Math.max(k.W, k.L) * .13, f = Math.max(k.W, k.L) / 22, vert = k.best.name === 'vertical';
+    const b = binding(v.w, v.l, v.strip, v.wof), k = backing(v.w, v.l, v.over, v.bwof), h = hst(v.hs, v.hn, v.wof), p = Math.max(k.W, k.L) * .13, f = Math.max(k.W, k.L) / 22, vert = k.best.name === 'vertical';
     const seams = Array.from({length: k.best.n - 1}, (_, i) => { const q = (vert ? k.W : k.L) * (i + 1) / k.best.n; return vert ? `M${q} 0V${k.L}` : `M0 ${q}H${k.W}`; }).join('');
     return {big: `${yd(k.best.yards)} backing, ${yd(b.yards)} binding`, say: 'rounded up to the next eighth of a yard. Buy a little extra if your fabric may shrink.',
       svg:`<svg viewBox="${-p} ${-p} ${k.W + p * 1.2} ${k.L + p * 1.2}" role="img" aria-label="Quilt laid on its backing, with ${k.best.n - 1} ${k.best.name} seam${k.best.n === 2 ? '' : 's'}"><rect class="s-fill" width="${k.W}" height="${k.L}"/><rect x="${v.over}" y="${v.over}" width="${v.w}" height="${v.l}" class="s-line" style="fill:var(--card)"/>${seams ? `<path class="s-dash" d="${seams}"/>` : ''}${dim(v.over, -p * .3, v.over + v.w, -p * .3, num(v.w) + ' in', f)}${dim(-p * .3, v.over, -p * .3, v.over + v.l, num(v.l) + ' in', f)}</svg>`,

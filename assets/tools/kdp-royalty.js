@@ -18,7 +18,7 @@ export const rate = (m, price) => price >= M[m].t - 1e-9 ? .6 : .5;
 export function minPrice(m, cost) { const a = Math.ceil(cost / .5 * 100 - 1e-6) / 100; return a < M[m].t ? a : Math.max(M[m].t, Math.ceil(cost / .6 * 100 - 1e-6) / 100); }
 export default {
   slug:'kdp-royalty', accent:'#6b3fa0', dark:'#c3a4ea', tint:'#f0e9f8',
-  title:'KDP paperback royalty calculator: royalty, print cost and ad break-even', h1:'KDP paperback royalty, before and after ads',
+  title:'KDP paperback royalty calculator: royalty, print cost and ad break-even', h1:'KDP paperback royalty and break-even ad spend',
   short:'What each paperback sale pays after printing, and how much ad spend it can carry.',
   lede:'See what one sale pays after printing, what changes at the 60% price threshold, and the most you can spend on ads before a sale costs you money.',
   fields:[
@@ -39,13 +39,13 @@ export default {
     return {big: c(net), say: `per sale on ${k.n.split(',')[0]}${v.tax ? `, after ${num(v.tax)}% tax` : ''}.`, warn,
       svg:`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Royalty per sale against list price. It jumps at ${c(k.t)}, where the rate becomes 60%."><path class="s-thin" d="M${L} 12V${H - Bt}M${L} ${Y(0)}H${W - 12}"/><path class="s-line" d="M${X(0)} ${Y(roy(0))}L${X(e)} ${Y(roy(e))}M${X(k.t)} ${Y(roy(k.t))}L${X(top)} ${Y(roy(top))}"/><path class="s-dash" d="M${X(k.t)} ${Y(roy(e))}V${Y(roy(k.t))}"/><circle class="s-solid" cx="${X(v.price)}" cy="${Y(r)}" r="7"/><g class="dimt" font-size="15"><text x="${L - 6}" y="${Y(0) + 5}" text-anchor="end">0</text><text x="${L - 6}" y="22" text-anchor="end">${c(ymax)}</text><text x="${X(k.t)}" y="${H - 14}" text-anchor="middle">${c(k.t)}</text><text x="${W - 12}" y="${H - 14}" text-anchor="end">${c(top)} list price</text><text x="${X(v.price) + (v.price > top * .6 ? -12 : 12)}" y="${Y(r) + 22}" text-anchor="${v.price > top * .6 ? 'end' : 'start'}">your price</text></g></svg>`,
       caption:`Royalty per sale at each list price. The step is the move from 50% to 60% at ${c(k.t)}.`,
-      facts:[['Royalty before tax', c(r)],['Printing cost', c(cost)],['Royalty rate', rate(v.m, v.price) * 100 + '%'],['Break-even ACOS', r > 0 ? fixed(r / v.price * 100, 1) + '%' : 'None: no margin'],['Lowest allowed price', c(min)],['Expanded Distribution', c(.4 * v.price - cost)]],
+      facts:[['Royalty before tax', c(r)],['Printing cost', c(cost)],['Royalty rate', rate(v.m, v.price) * 100 + '%'],[v.tax ? 'Break-even ACOS, after tax' : 'Break-even ACOS', net > 0 ? fixed(net / v.price * 100, 1) + '%' : 'None: no margin'],['Lowest allowed price', c(min)],['Expanded Distribution', c(.4 * v.price - cost)]],
       tables:[{title:'Same book at other prices',head:['List price','Rate','Royalty','Sales for ' + k.c + '100'],rows:prices.map(p => [c(p), rate(v.m, p) * 100 + '%', c(roy(p)), roy(p) > .004 ? num(Math.ceil(100 / roy(p)), 0) : '–'])}]};
   },
   files:{},
   prose:`<h2>How the royalty is worked out</h2><p><strong>Royalty = rate × list price − printing cost.</strong> The rate is 60% at or above a threshold and 50% below it. The threshold is $9.99 in the US, £7.99 in the UK, €9.99 in the eurozone, and 13.99 in Canada and Australia.</p>
 <p>An 84-page, 8.5 × 11 in black-ink book at $9.99 costs $2.84 to print. The royalty is 0.60 × 9.99 − 2.84 = <strong>$3.15</strong>. Price it one cent lower and it pays 0.50 × 9.98 − 2.84 = $2.15.</p>
-<h2>Using break-even ACOS</h2><p>ACOS is ad spend divided by ad sales. Break-even ACOS is your royalty divided by your list price. Spend above it and each advertised sale loses money, before counting any later organic sales. If tax is withheld from your royalty, your real break-even is lower.</p>
+<h2>Using break-even ACOS</h2><p>ACOS is ad spend divided by ad sales. Break-even ACOS is what you keep per sale, after any tax withheld, divided by your list price. Spend above it and each advertised sale loses money, before counting any later organic sales.</p>
 <h2>What this leaves out</h2><ul><li>Black ink is a flat cost up to 110 pages, then a base plus a per-page cost.</li><li>Prices on European stores include VAT for the shopper. Enter the price without it.</li><li>Returns, author copies and currency conversion aren’t included.</li></ul>
 <h2>Where the numbers come from</h2><p>KDP’s <a href="https://kdp.amazon.com/en_US/help/topic/G201834340">printing cost</a> and <a href="https://kdp.amazon.com/en_US/help/topic/G201834330">royalty</a> pages, read on 31 December 2026. This site isn’t connected to Amazon, and rates change. Check KDP’s pricing page before you publish.</p>`,
   related:['kdp-cover-size','islamic-pattern-maker']
