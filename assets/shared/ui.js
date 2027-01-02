@@ -15,7 +15,7 @@ export function mount(tool) {
     const e = Object.values(errors)[0];
     last = e ? {error: e} : tool.compute(values);
     out.innerHTML = renderResult(last);
-    document.querySelectorAll('[data-act]').forEach(b => { b.disabled = !!last.error && b.dataset.act !== 'reset'; });
+    document.querySelectorAll('[data-act]').forEach(b => { b.disabled = (!!last.error && b.dataset.act !== 'reset') || (!!last.hold && b.dataset.act in tool.files); });
   };
   form.addEventListener('submit', e => e.preventDefault());
   form.addEventListener('input', e => {
@@ -36,7 +36,7 @@ export function mount(tool) {
   const say = t => { document.getElementById('said').textContent = t; };
   document.getElementById('acts').addEventListener('click', async e => {
     const a = e.target.closest('[data-act]')?.dataset.act; if (!a) return;
-    clearTimeout(timer); if (a !== 'reset') { run(); if (last.error) return say('Nothing was saved. Fix the problem shown above first.'); } // Never act on the result from before the last keystroke.
+    clearTimeout(timer); if (a !== 'reset') { run(); if (last.error) return say('Nothing was saved. Fix the problem shown above first.'); if (last.hold && a in tool.files) return say('Nothing was saved. ' + last.hold); } // Never act on the result from before the last keystroke.
     if (a === 'print') return print();
     if (a === 'reset') { v = defaults(F); history.replaceState(null, '', location.pathname); draw(); run(); return say('Back to the example.'); }
     if (a === 'link') {
@@ -47,11 +47,13 @@ export function mount(tool) {
     }
     const file = tool.files[a].make(clean(F, v).values);
     if (file.png) {
-      const img = new Image(), url = URL.createObjectURL(new Blob([file.svg], {type: 'image/svg+xml'}));
-      img.onload = () => { const c = document.createElement('canvas'); c.width = file.png[0]; c.height = file.png[1]; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
-        c.toBlob(async b => { URL.revokeObjectURL(url); if (b) { save(file.name, new Blob([pngDpi(new Uint8Array(await b.arrayBuffer()), 300)], {type: 'image/png'})); say(`Saved ${file.name}.`); } else say('This browser could not make an image that large. Use the SVG instead.'); }); };
-      img.onerror = () => say('The image could not be made. Use the SVG instead.');
-      img.src = url;
+      const url = URL.createObjectURL(new Blob([file.svg], {type: 'image/svg+xml'}));
+      try {
+        const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('The drawing did not load')); i.src = url; });
+        const c = document.createElement('canvas'); c.width = file.png[0]; c.height = file.png[1]; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        const b = await new Promise(ok => c.toBlob(ok)); if (!b) return say('This browser could not make an image that large. Use the SVG instead.');
+        save(file.name, new Blob([pngDpi(new Uint8Array(await b.arrayBuffer()), 300)], {type: 'image/png'})); say(`Saved ${file.name}.`);
+      } catch { say('The image could not be made. Use the SVG instead.'); } finally { URL.revokeObjectURL(url); }
     } else { save(file.name, new Blob([file.text], {type: file.type})); say(`Saved ${file.name}.`); }
   });
   draw(); run(); if (note) say(note);

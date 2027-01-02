@@ -26,14 +26,24 @@ export function defaults(fields) {
 }
 
 export const MAX_ROWS = 40;
+const FRACTION = /^(-?)(?:(\d+)[ -]+)?(\d+)\/(\d+)$/;
+const typed = x => {
+  const s = String(x ?? '').trim().replace(/^\u2212/, '-');
+  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)) return s.replace(/,/g, '');
+  return /^-?\d*,\d+$/.test(s) ? s.replace(',', '.') : s;
+};
+/** Whole cents in a typed amount, worked out from its digits. NaN if any part of a cent is left over, however small. */
+export function cents(x) {
+  const s = typed(x), f = s.match(FRACTION), d = s.match(/^(-?)(\d*)\.?(\d*)$/);
+  if (f) { const n = (BigInt(f[2] || 0) * BigInt(f[4]) + BigInt(f[3])) * 100n, q = BigInt(f[4]); return q && n % q === 0n ? Number(n / q) * (f[1] ? -1 : 1) : NaN; }
+  if (!d || !(d[2] + d[3])) return NaN;
+  return /[1-9]/.test(d[3].slice(2)) ? NaN : Number(d[2] + d[3].slice(0, 2).padEnd(2, '0')) * (d[1] ? -1 : 1);
+}
 /** Reads what people type: 2400, 2,400.50, 12,5, 3/4, 3 7/8. Anything else is NaN, never a partial guess. */
 export function number(x) {
   if (typeof x === 'number') return x;
-  let s = String(x ?? '').trim().replace(/^\u2212/, '-');
-  const f = s.match(/^(-?)(?:(\d+)[ -]+)?(\d+)\/(\d+)$/);
+  const s = typed(x), f = s.match(FRACTION);
   if (f) return +f[4] ? (f[1] ? -1 : 1) * (+(f[2] || 0) + f[3] / f[4]) : NaN;
-  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d*)?$/.test(s)) s = s.replace(/,/g, '');
-  else if (/^-?\d*,\d+$/.test(s)) s = s.replace(',', '.');
   return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN;
 }
 
@@ -100,7 +110,7 @@ export function clean(fields, raw) {
       if (f.min !== undefined && n < f.min) return [n, `${label}: must be at least ${f.min}.`];
       if (f.max !== undefined && n > f.max) return [n, `${label}: must be ${f.max} or less.`];
       if (f.whole && !Number.isInteger(n)) return [n, `${label}: enter a whole number.`];
-      if (f.money && Math.abs(n * 100 - Math.round(n * 100)) > 1e-6) return [n, `${label}: use whole cents, with no more than two decimal places.`];
+      if (f.money) { const c = cents(x); return Number.isNaN(c) ? [n, `${label}: use whole cents, with no more than two decimal places.`] : [c / 100]; }
       return [n];
     }
     if (f.type === 'select') return f.options.some(o => o[0] === String(x)) ? [String(x)] : [f.value];
